@@ -1,50 +1,108 @@
-# QR Sticker Generator
+# QR Sticker Studio (QR Sticker Generator)
 
-A browser-based tool for making foldable 15 mm-wide QR stickers and print-ready L-size sheets.
+ブラウザー上で中央山折り構造の幅15mm QRコードシールおよび、L判写真用紙（89 × 127 mm）向けの印刷用データを生成・書き出しできるWebツールです。
 
-## Features
+> **免責事項**: 本ツールはにじさんじの非公式ファン制作ツールです。ANYCOLOR株式会社および公式とは一切関係ありません。
 
-- HTTP/HTTPS URL validation and local QR generation
-- Identical QR codes on both faces, with error correction level M and a four-module quiet zone
-- User-supplied sticker artwork with its original QR region replaced by the generated code
-- 15 mm fixed width and adjustable 90–100 mm total length
-- 180-degree lower-face orientation for upright artwork after a center mountain fold
-- Unfolded, folded-face, and L-size sheet previews
-- Adjustable side margins and automatic sticker count
-- Individual and sheet PNG downloads with 300 dpi `pHYs` metadata
-- No URL or QR payload is sent to a server
+---
 
-## Print layout
+## 主な特徴
 
-The default L-size sheet is 89 × 127 mm and targets five stickers across:
+- **ローカル完結（プライバシー保護）**:
+  - 入力されたURLやQRコードの画像データはブラウザー内（Canvas API）でのみ処理され、外部サーバーへ一切送信されません。
+- **中央山折り対応の両面デザイン**:
+  - 展開図の下半分は自動的に180度反転して合成されるため、中央で山折りにした際に表面・裏面ともに天地方向が正しく揃います。
+  - 誤り訂正レベルM・クワイエットゾーン（余白4モジュール）を確保したQRコードを両面に配置。
+- **実寸印刷対応（300 dpi 出力）**:
+  - PNG書き出し時に `pHYs` チャンク（300 dpi 相当のピクセル密度情報）をバイナリレベルで付与し、写真印刷時の解像度崩れを抑止します。
+- **L判面付けレイアウト機能**:
+  - L判用紙（89 × 127 mm、1051 × 1500 px @ 300dpi）に標準で5枚面付け。
+  - プリンターのフチなし/フチあり印刷環境に合わせて左右余白の調整が可能（余白に応じて自動で配置枚数を再計算）。
+  - 切り取り線（点線ガイド）および中央折り線のガイドを描画。
+- **リアルタイムプレビュー**:
+  - 展開状態、折りたたみ時の表面・裏面、L判面付けシートのプレビューを即座に確認可能。
 
-- Sticker: 15 × 90–100 mm
-- Gap: 2 mm
-- Default side margin: 3 mm
-- 300 dpi sheet output: 1051 × 1500 px
+---
 
-The sticker count is reduced automatically as side margins increase. Print PNGs at 100% / actual size.
+## 製品・印刷仕様
 
-## Development
+| 項目 | 仕様 |
+| --- | --- |
+| **シール幅** | 15 mm（固定） |
+| **シール全長** | 90 〜 100 mm（スライダーで1mm単位で調整可能） |
+| **折りたたみ時サイズ** | 15 × 45 〜 50 mm |
+| **用紙サイズ** | L判（89 × 127 mm） |
+| **解像度** | 300 dpi |
+| **シール間隔 (Gap)** | 2 mm |
+| **初期左右余白** | 3 mm（0〜30 mmで調整可、5枚配置: $5 \times 15\text{mm} + 4 \times 2\text{mm} + 2 \times 3\text{mm} = 89\text{mm}$） |
+| **シート解像度** | 1051 × 1500 px |
+| **出力フォーマット** | PNG（個別シール / L判面付けシート） |
 
-Requires Node.js 22.12 or newer.
+### 印刷時の重要事項
+- 印刷時はプリンターの拡大縮小設定を必ず **「100%（等倍 / 実寸大）」** に設定してください。「用紙に合わせて拡大/縮小」が有効になっていると、15mm幅や全長が狂い正しく折れなくなります。
+- URLが長すぎるとQRコードのセル（ドット）が極小になり読み取りにくくなるため、短縮URL等の利用を推奨します。本番印刷前にテスト印刷・読み取り確認を行ってください。
 
+---
+
+## プロジェクト構成
+
+```text
+qr-sticker-generator/
+├── public/
+│   ├── assets/
+│   │   └── sticker-template.png   # ベースとなるデザインテンプレート画像
+│   └── favicon.svg
+├── src/
+│   ├── services/
+│   │   ├── pngResolution.ts       # 300 dpi pHYsチャンク付与処理
+│   │   ├── printLayout.ts         # L判シート面付け・ガイド線描画処理
+│   │   └── qrSticker.ts           # QR生成・テンプレート合成・上下配置処理
+│   ├── utils/
+│   │   ├── dimensions.ts          # mm ↔ px 変換および枚数計算ユーティリティ
+│   │   └── validation.ts          # HTTP/HTTPS URL検証ユーティリティ
+│   ├── App.tsx                    # メインUI・操作パネル・プレビューコンポーネント
+│   ├── main.tsx                   # アプリケーションエントリーポイント
+│   └── styles.css                 # スタイリング
+├── PLAN.md                        # 実装計画・仕様書
+└── vite.config.ts                 # Vite 設定 (GitHub Pages用 base パス設定含む)
+```
+
+---
+
+## 開発環境・セットアップ
+
+Node.js 22.12 以上を推奨します。
+
+### インストール
 ```bash
 npm ci
+```
+
+### 開発サーバー起動
+```bash
 npm run dev
-npm test
+```
+
+### テスト実行
+```bash
+npm run test
+```
+
+### プロダクションビルド
+```bash
 npm run build
+```
+
+### ビルド成果物のプレビュー
+```bash
 npm run preview
 ```
 
-## Design asset
+---
 
-`public/assets/sticker-template.png` is the base design supplied for this project. The current composition crops the sticker from that image, clears its embedded QR area, and adds the newly generated QR code. The same template is used on both fold halves; the lower half is rotated for printing.
+## デプロイ
 
-## Deployment
+`.github/workflows/deploy.yml` により、`main` ブランチへのプッシュで GitHub Actions が起動し、自動的に GitHub Pages へデプロイされます。
 
-The GitHub Actions workflow in `.github/workflows/deploy.yml` builds and deploys `main` to GitHub Pages. The expected project URL is:
-
+公開先URL例:
 `https://sonoharakenta.github.io/qr-sticker-generator/`
-
-The repository's Pages source must be set to **GitHub Actions**. Pages availability and access settings for a private source repository depend on the GitHub plan. The published Pages website is public unless private Pages access is supported and enabled for the account.
