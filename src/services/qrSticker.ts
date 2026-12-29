@@ -218,14 +218,21 @@ async function renderFaceInspired(
   context.lineTo(width - Math.round(width * 0.15), bottomDecorationY);
   context.stroke();
 
-  // フッターテキスト
+  // フッターテキスト（拾得時の連絡案内）
   context.fillStyle = '#142f68';
-  context.font = `600 ${Math.round(width * 0.052)}px "Inter", "Helvetica Neue", Arial, sans-serif`;
+  context.font = `bold ${Math.round(width * 0.048)}px "Inter", "Helvetica Neue", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif`;
   context.textAlign = 'center';
   context.fillText(
-    'FAN PROJECT',
+    'IF FOUND, PLEASE SCAN',
     width / 2,
-    bottomDecorationY + Math.round(height * 0.07),
+    bottomDecorationY + Math.round(height * 0.058),
+  );
+  context.font = `500 ${Math.round(width * 0.042)}px "Inter", "Helvetica Neue", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif`;
+  context.fillStyle = '#4b5563';
+  context.fillText(
+    '拾得時はQRへご連絡ください',
+    width / 2,
+    bottomDecorationY + Math.round(height * 0.105),
   );
   context.restore();
 
