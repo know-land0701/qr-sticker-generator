@@ -113,6 +113,10 @@ export default function App() {
             URLを入力するだけで、折りたたみQRシールと<br className="desktop-break" />
             L判印刷用データをブラウザー内で作成します。
           </p>
+          <p className="unofficial-notice">
+            <span aria-hidden="true">!</span>
+            にじさんじの非公式ファン制作ツールです。公式とは関係ありません。
+          </p>
         </div>
         <div className="hero-stamp" aria-hidden="true">
           <span className="stamp-orbit">PRINT AT 100%</span>
