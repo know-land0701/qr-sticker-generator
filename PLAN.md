@@ -24,12 +24,11 @@ Confirmed requirements:
 
 ### Phase 1: Repository and template prerequisites
 
-1. Establish the rights-cleared source design.
-2. Prepare top and bottom template images with QR regions cleared.
-3. Confirm the template's source dimensions and artwork-safe areas.
-4. Confirm GitHub Pages availability for this private repository.
+1. Use the user-supplied design image in `public/assets/sticker-template.png`.
+2. Confirm any brand/artwork permissions needed for the intended distribution.
+3. Confirm GitHub Pages availability for this private repository.
 
-Do not begin physical artwork composition until a source template is available. Placeholder artwork must be marked as temporary.
+The app crops the supplied sticker, clears its embedded QR area, replaces it with a locally generated QR code, and duplicates the design on both faces.
 
 ### Phase 2: Vite application setup
 
@@ -150,13 +149,15 @@ The initial target is five stickers horizontally. It must decrease to the maximu
 
 ## 5. First implementation work
 
-After repository setup, the first code milestone is:
+Implemented in the initial app milestone:
 
-1. Bootstrap the Vite app.
-2. Add dimension conversion utilities.
-3. Add URL validation and QR generation.
-4. Add individual sticker composition.
-5. Add an unfolded preview.
-6. Add 300 dpi PNG download.
-7. Add the L-size sheet layout and batch download.
-8. Add the folded preview and deployment workflow.
+1. Bootstrap the Vite app and Pages workflow.
+2. Add dimension conversion utilities, URL validation, and local QR generation.
+3. Add artwork composition, the 180-degree lower half, and unfolded/folded previews.
+4. Add L-size sheet layout, configurable side margins, cut/fold guides, and PNG downloads with 300 dpi metadata.
+
+Remaining release checks:
+
+1. Enable GitHub Pages with GitHub Actions as the source.
+2. Verify the hosted site after a successful deployment.
+3. Print at actual size and scan both folded faces to confirm real-world readability.

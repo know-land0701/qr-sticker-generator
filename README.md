@@ -1,53 +1,50 @@
 # QR Sticker Generator
 
-QR Sticker Generator is a browser-based tool for generating foldable 15 mm-wide stickers with QR codes on both halves and arranging them for L-size printing.
+A browser-based tool for making foldable 15 mm-wide QR stickers and print-ready L-size sheets.
 
 ## Features
 
-- HTTP/HTTPS URL validation
-- Client-side QR code generation
-- 15 mm wide stickers
-- 90–100 mm total sticker length
-- 45–50 mm per fold half
-- Two identical QR code surfaces
-- 180-degree orientation adjustment for the lower half
-- L-size sheet layout at 89 × 127 mm
-- 300 dpi individual and sheet PNG exports
-- Unfolded and folded previews
+- HTTP/HTTPS URL validation and local QR generation
+- Identical QR codes on both faces, with error correction level M and a four-module quiet zone
+- User-supplied sticker artwork with its original QR region replaced by the generated code
+- 15 mm fixed width and adjustable 90–100 mm total length
+- 180-degree lower-face orientation for upright artwork after a center mountain fold
+- Unfolded, folded-face, and L-size sheet previews
+- Adjustable side margins and automatic sticker count
+- Individual and sheet PNG downloads with 300 dpi `pHYs` metadata
+- No URL or QR payload is sent to a server
 
-## Technology
+## Print layout
 
-- React
-- TypeScript
-- Vite
-- Canvas API
-- `qrcode`
-- GitHub Actions
-- GitHub Pages
+The default L-size sheet is 89 × 127 mm and targets five stickers across:
 
-## Planned layout
+- Sticker: 15 × 90–100 mm
+- Gap: 2 mm
+- Default side margin: 3 mm
+- 300 dpi sheet output: 1051 × 1500 px
 
-The default print layout targets five stickers across an L-size sheet:
-
-- Sticker width: 15 mm
-- Sticker spacing: 2 mm
-- Side margin: 3 mm
-- Sheet width: 89 mm
-- 300 dpi sheet size: approximately 1051 × 1500 px
-
-The app automatically reduces the count when the configured printable width cannot accommodate five stickers.
+The sticker count is reduced automatically as side margins increase. Print PNGs at 100% / actual size.
 
 ## Development
 
+Requires Node.js 22.12 or newer.
+
 ```bash
-npm install
+npm ci
 npm run dev
+npm test
 npm run build
 npm run preview
 ```
 
-Implementation will remain fully client-side. URLs are used only to generate QR codes locally and are not sent to an external QR API.
+## Design asset
 
-## Status
+`public/assets/sticker-template.png` is the base design supplied for this project. The current composition crops the sticker from that image, clears its embedded QR area, and adds the newly generated QR code. The same template is used on both fold halves; the lower half is rotated for printing.
 
-The repository is in the initial setup and planning stage. The app implementation and rights-cleared template artwork have not yet been added.
+## Deployment
+
+The GitHub Actions workflow in `.github/workflows/deploy.yml` builds and deploys `main` to GitHub Pages. The expected project URL is:
+
+`https://sonoharakenta.github.io/qr-sticker-generator/`
+
+The repository's Pages source must be set to **GitHub Actions**. Pages availability and access settings for a private source repository depend on the GitHub plan. The published Pages website is public unless private Pages access is supported and enabled for the account.
