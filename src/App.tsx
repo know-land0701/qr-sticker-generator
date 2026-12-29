@@ -1,121 +1,153 @@
-import { useEffect, useMemo, useState } from 'react'
-import { composeSticker, type StickerArtwork } from './services/qrSticker'
-import { createPrintLayout } from './services/printLayout'
-import { canvasToPngBlob, withPngResolution } from './services/pngResolution'
+import { useEffect, useMemo, useState } from 'react';
+import {
+  composeSticker,
+  type DesignMode,
+  type StickerArtwork,
+} from './services/qrSticker';
+import { createPrintLayout } from './services/printLayout';
+import { canvasToPngBlob, withPngResolution } from './services/pngResolution';
 import {
   DEFAULT_STICKER_LENGTH_MM,
   mmToPixels,
   SHEET_HEIGHT_MM,
   SHEET_WIDTH_MM,
   STICKER_WIDTH_MM,
-} from './utils/dimensions'
-import { validateHttpUrl } from './utils/validation'
+} from './utils/dimensions';
+import { validateHttpUrl } from './utils/validation';
 
-const DEFAULT_URL = 'https://example.com'
-const GAP_MM = 2
+const DEFAULT_URL = 'https://example.com';
+const GAP_MM = 2;
 
 function download(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export default function App() {
-  const [url, setUrl] = useState(DEFAULT_URL)
-  const [lengthMm, setLengthMm] = useState(DEFAULT_STICKER_LENGTH_MM)
-  const [sideMarginMm, setSideMarginMm] = useState(3)
-  const [artwork, setArtwork] = useState<StickerArtwork | null>(null)
-  const [generationError, setGenerationError] = useState<string | null>(null)
-  const [isExporting, setIsExporting] = useState(false)
-  const urlError = validateHttpUrl(url)
+  const [url, setUrl] = useState(DEFAULT_URL);
+  const [lengthMm, setLengthMm] = useState(DEFAULT_STICKER_LENGTH_MM);
+  const [sideMarginMm, setSideMarginMm] = useState(3);
+  const [mode, setMode] = useState<DesignMode>('inspired');
+  const [agreedDisclaimer, setAgreedDisclaimer] = useState(false);
+  const [artwork, setArtwork] = useState<StickerArtwork | null>(null);
+  const [generationError, setGenerationError] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const urlError = validateHttpUrl(url);
 
   useEffect(() => {
     if (urlError) {
-      setArtwork(null)
-      setGenerationError(null)
-      return
+      setArtwork(null);
+      setGenerationError(null);
+      return;
     }
 
-    let cancelled = false
-    setGenerationError(null)
-    setArtwork(null)
+    if (mode === 'template' && !agreedDisclaimer) {
+      setArtwork(null);
+      setGenerationError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setGenerationError(null);
+    setArtwork(null);
     const timeout = window.setTimeout(() => {
-      composeSticker(url.trim(), { lengthMm })
+      composeSticker(url.trim(), { lengthMm, mode })
         .then((result) => {
-          if (!cancelled) setArtwork(result)
+          if (!cancelled) setArtwork(result);
         })
         .catch((error: unknown) => {
           if (!cancelled) {
-            setArtwork(null)
+            setArtwork(null);
             setGenerationError(
-              error instanceof Error ? error.message : 'QRコードを生成できませんでした。',
-            )
+              error instanceof Error
+                ? error.message
+                : 'QRコードを生成できませんでした。',
+            );
           }
-        })
-    }, 180)
+        });
+    }, 180);
 
     return () => {
-      cancelled = true
-      window.clearTimeout(timeout)
-    }
-  }, [url, lengthMm, urlError])
+      cancelled = true;
+      window.clearTimeout(timeout);
+    };
+  }, [url, lengthMm, mode, agreedDisclaimer, urlError]);
 
   const layout = useMemo(() => {
-    if (!artwork) return null
+    if (!artwork) return null;
     return createPrintLayout(artwork.canvas, {
       stickerLengthMm: lengthMm,
       sideMarginMm,
       gapMm: GAP_MM,
-    })
-  }, [artwork, lengthMm, sideMarginMm])
+    });
+  }, [artwork, lengthMm, sideMarginMm]);
 
   const qrWarning = artwork
     ? artwork.qrModuleCount > 35
       ? 'URLが長いためQRの細線が小さくなっています。短縮URLを使い、印刷後の読み取りを確認してください。'
       : null
-    : null
+    : null;
 
-  async function exportCanvas(canvas: HTMLCanvasElement, filename: string): Promise<void> {
-    setIsExporting(true)
+  async function exportCanvas(
+    canvas: HTMLCanvasElement,
+    filename: string,
+  ): Promise<void> {
+    setIsExporting(true);
     try {
-      const png = await canvasToPngBlob(canvas)
-      const dpiPng = await withPngResolution(png, 300)
-      download(dpiPng, filename)
+      const png = await canvasToPngBlob(canvas);
+      const dpiPng = await withPngResolution(png, 300);
+      download(dpiPng, filename);
     } catch (error) {
-      setGenerationError(error instanceof Error ? error.message : 'PNGを書き出せませんでした。')
+      setGenerationError(
+        error instanceof Error ? error.message : 'PNGを書き出せませんでした。',
+      );
     } finally {
-      setIsExporting(false)
+      setIsExporting(false);
     }
   }
 
-  const canExport = Boolean(artwork && layout && !urlError && !isExporting)
+  const canExport = Boolean(artwork && layout && !urlError && !isExporting);
 
   return (
     <main className="app-shell">
       <header className="site-header">
-        <a className="brand" href="#top" aria-label="QR Sticker Generator ホーム">
-          <span className="brand-mark" aria-hidden="true">QR</span>
-          <span>STICKER<br />STUDIO</span>
+        <a
+          className="brand"
+          href="#top"
+          aria-label="QR Sticker Generator ホーム"
+        >
+          <span className="brand-mark" aria-hidden="true">
+            QR
+          </span>
+          <span>
+            STICKER
+            <br />
+            STUDIO
+          </span>
         </a>
         <span className="header-note">DESIGNED FOR REAL-WORLD PRINT</span>
       </header>
 
       <section className="hero" id="top">
         <div className="hero-copy">
-          <p className="eyebrow"><span /> FOLD · SCAN · SHARE</p>
-          <h1>Make your<br /><em>link</em> tangible.</h1>
-          <p className="hero-description">
-            URLを入力するだけで、折りたたみQRシールと<br className="desktop-break" />
-            L判印刷用データをブラウザー内で作成します。
+          <p className="eyebrow">
+            <span /> FOLD · SCAN · SHARE
           </p>
-          <p className="unofficial-notice">
-            <span aria-hidden="true">!</span>
-            にじさんじの非公式ファン制作ツールです。公式とは関係ありません。
+          <h1>
+            Make your
+            <br />
+            <em>link</em> tangible.
+          </h1>
+          <p className="hero-description">
+            URLを入力するだけで、折りたたみQRシールと
+            <br className="desktop-break" />
+            L判印刷用データをブラウザー内で作成します。
           </p>
         </div>
         <div className="hero-stamp" aria-hidden="true">
@@ -126,7 +158,10 @@ export default function App() {
       </section>
 
       <div className="workspace">
-        <section className="panel settings-panel" aria-labelledby="settings-heading">
+        <section
+          className="panel settings-panel"
+          aria-labelledby="settings-heading"
+        >
           <div className="section-heading">
             <span className="step-number">01</span>
             <div>
@@ -135,7 +170,49 @@ export default function App() {
             </div>
           </div>
 
-          <label className="field-label" htmlFor="url-input">QRコードにするURL</label>
+          <div className="mode-selector">
+            <label className="field-label">デザインタイプ</label>
+            <div className="mode-tabs">
+              <button
+                type="button"
+                className={`mode-tab ${mode === 'inspired' ? 'is-active' : ''}`}
+                onClick={() => setMode('inspired')}
+              >
+                にじさんじ風（汎用）
+              </button>
+              <button
+                type="button"
+                className={`mode-tab ${mode === 'template' ? 'is-active' : ''}`}
+                onClick={() => setMode('template')}
+              >
+                ファン制作（自己責任）
+              </button>
+            </div>
+
+            {mode === 'template' && (
+              <div className="disclaimer-card" role="alert">
+                <div className="disclaimer-title">
+                  <span aria-hidden="true">⚠️</span>
+                  <span>利用上の自己責任に関する同意事項</span>
+                </div>
+                <p className="disclaimer-body">
+                  このモードは公式テンプレート画像を用いたファンメイド用です。公式（ANYCOLOR株式会社等）とは一切関係ありません。商用利用・無断転載・公の場での大量配布を禁止し、私的利用の範囲内かつ自己責任でご利用いただくことに同意の上でご使用ください。
+                </p>
+                <label className="disclaimer-agree">
+                  <input
+                    type="checkbox"
+                    checked={agreedDisclaimer}
+                    onChange={(e) => setAgreedDisclaimer(e.target.checked)}
+                  />
+                  <span>上記に同意して生成する（自己責任）</span>
+                </label>
+              </div>
+            )}
+          </div>
+
+          <label className="field-label" htmlFor="url-input">
+            QRコードにするURL
+          </label>
           <div className={`url-field ${urlError ? 'has-error' : ''}`}>
             <span aria-hidden="true">↗</span>
             <input
@@ -149,9 +226,13 @@ export default function App() {
             />
           </div>
           {urlError ? (
-            <p className="field-error" id="url-error" role="alert">{urlError}</p>
+            <p className="field-error" id="url-error" role="alert">
+              {urlError}
+            </p>
           ) : (
-            <p className="field-help" id="url-help">QRコードは端末内で生成され、外部へ送信されません。</p>
+            <p className="field-help" id="url-help">
+              QRコードは端末内で生成され、外部へ送信されません。
+            </p>
           )}
 
           <label className="field-label length-label" htmlFor="length-input">
@@ -167,7 +248,11 @@ export default function App() {
             value={lengthMm}
             onChange={(event) => setLengthMm(Number(event.target.value))}
           />
-          <div className="range-labels"><span>90 mm</span><span>中央で山折り</span><span>100 mm</span></div>
+          <div className="range-labels">
+            <span>90 mm</span>
+            <span>中央で山折り</span>
+            <span>100 mm</span>
+          </div>
 
           <label className="margin-control" htmlFor="margin-input">
             <span>プリンターの左右余白</span>
@@ -180,9 +265,9 @@ export default function App() {
                 step="1"
                 value={sideMarginMm}
                 onChange={(event) => {
-                  const margin = Number(event.target.value)
+                  const margin = Number(event.target.value);
                   if (Number.isFinite(margin) && margin >= 0 && margin <= 30) {
-                    setSideMarginMm(margin)
+                    setSideMarginMm(margin);
                   }
                 }}
               />
@@ -191,16 +276,36 @@ export default function App() {
           </label>
 
           <div className="spec-strip">
-            <div><span>WIDTH</span><strong>{STICKER_WIDTH_MM} mm</strong></div>
-            <div><span>FOLD</span><strong>{lengthMm / 2} mm</strong></div>
-            <div><span>RESOLUTION</span><strong>300 dpi</strong></div>
+            <div>
+              <span>WIDTH</span>
+              <strong>{STICKER_WIDTH_MM} mm</strong>
+            </div>
+            <div>
+              <span>FOLD</span>
+              <strong>{lengthMm / 2} mm</strong>
+            </div>
+            <div>
+              <span>RESOLUTION</span>
+              <strong>300 dpi</strong>
+            </div>
           </div>
 
-          {qrWarning && <p className="warning-note" role="status">{qrWarning}</p>}
-          {generationError && <p className="field-error" role="alert">{generationError}</p>}
+          {qrWarning && (
+            <p className="warning-note" role="status">
+              {qrWarning}
+            </p>
+          )}
+          {generationError && (
+            <p className="field-error" role="alert">
+              {generationError}
+            </p>
+          )}
         </section>
 
-        <section className="panel preview-panel" aria-labelledby="preview-heading">
+        <section
+          className="panel preview-panel"
+          aria-labelledby="preview-heading"
+        >
           <div className="section-heading">
             <span className="step-number">02</span>
             <div>
@@ -211,7 +316,13 @@ export default function App() {
 
           <div className="preview-stage">
             {urlError ? (
-              <div className="preview-placeholder" role="status">URLを修正してください。</div>
+              <div className="preview-placeholder" role="status">
+                URLを修正してください。
+              </div>
+            ) : mode === 'template' && !agreedDisclaimer ? (
+              <div className="preview-placeholder" role="status">
+                同意チェックを入れるとプレビューが表示されます。
+              </div>
             ) : artwork ? (
               <img
                 className="sticker-preview"
@@ -219,22 +330,39 @@ export default function App() {
                 alt="展開したシール。中央に折り線があり上下に同じQRコードがあります。"
               />
             ) : (
-              <div className="preview-placeholder" role="status">QRコードを準備しています…</div>
+              <div className="preview-placeholder" role="status">
+                QRコードを準備しています…
+              </div>
             )}
-            <div className="fold-marker"><span /> MOUNTAIN FOLD <span /></div>
+            <div className="fold-marker">
+              <span /> MOUNTAIN FOLD <span />
+            </div>
           </div>
 
           <div className="face-previews">
             <div className="face-preview">
               <span className="face-label">FOLDED · FRONT</span>
-              {artwork && <img src={artwork.topHalf.toDataURL('image/png')} alt="折りたたみ後の表面" />}
+              {artwork && (
+                <img
+                  src={artwork.topHalf.toDataURL('image/png')}
+                  alt="折りたたみ後の表面"
+                />
+              )}
             </div>
             <div className="face-preview">
               <span className="face-label">FOLDED · BACK</span>
-              {artwork && <img className="reverse-face" src={artwork.bottomHalf.toDataURL('image/png')} alt="折りたたみ後の裏面" />}
+              {artwork && (
+                <img
+                  className="reverse-face"
+                  src={artwork.bottomHalf.toDataURL('image/png')}
+                  alt="折りたたみ後の裏面"
+                />
+              )}
             </div>
           </div>
-          <p className="preview-caption">展開図の下半分は180°回転して配置されます。</p>
+          <p className="preview-caption">
+            展開図の下半分は180°回転して配置されます。
+          </p>
         </section>
       </div>
 
@@ -257,17 +385,37 @@ export default function App() {
                 alt={`L判シートにシールを${layout.stickerCount}枚配置したプレビュー`}
               />
             ) : (
-              <div className="sheet-placeholder" role="status">シートを準備しています…</div>
+              <div className="sheet-placeholder" role="status">
+                シートを準備しています…
+              </div>
             )}
           </div>
           <div className="print-details">
             <p className="eyebrow">READY TO DOWNLOAD</p>
-            <h3>シールを<br />かたちにしよう。</h3>
-            <p>300dpi・原寸サイズのPNGを出力します。印刷時は「実際のサイズ」または「100%」を選択してください。</p>
+            <h3>
+              シールを
+              <br />
+              かたちにしよう。
+            </h3>
+            <p>
+              300dpi・原寸サイズのPNGを出力します。印刷時は「実際のサイズ」または「100%」を選択してください。
+            </p>
             <div className="print-facts">
-              <div><span>配置枚数</span><strong>{layout?.stickerCount ?? '—'} 枚</strong></div>
-              <div><span>画像サイズ</span><strong>{mmToPixels(SHEET_WIDTH_MM)} × {mmToPixels(SHEET_HEIGHT_MM)} px</strong></div>
-              <div><span>カット線 / 折り線</span><strong>表示あり</strong></div>
+              <div>
+                <span>配置枚数</span>
+                <strong>{layout?.stickerCount ?? '—'} 枚</strong>
+              </div>
+              <div>
+                <span>画像サイズ</span>
+                <strong>
+                  {mmToPixels(SHEET_WIDTH_MM)} × {mmToPixels(SHEET_HEIGHT_MM)}{' '}
+                  px
+                </strong>
+              </div>
+              <div>
+                <span>カット線 / 折り線</span>
+                <strong>表示あり</strong>
+              </div>
             </div>
             {layout && layout.stickerCount < 5 && (
               <p className="layout-warning" role="status">
@@ -278,14 +426,19 @@ export default function App() {
               <button
                 className="button-primary"
                 disabled={!canExport || !layout}
-                onClick={() => layout && void exportCanvas(layout.canvas, 'qr-sticker-l-size.png')}
+                onClick={() =>
+                  layout &&
+                  void exportCanvas(layout.canvas, 'qr-sticker-l-size.png')
+                }
               >
                 <span>↓</span> L判シートをPNG保存
               </button>
               <button
                 className="button-secondary"
                 disabled={!canExport || !artwork}
-                onClick={() => artwork && void exportCanvas(artwork.canvas, 'qr-sticker.png')}
+                onClick={() =>
+                  artwork && void exportCanvas(artwork.canvas, 'qr-sticker.png')
+                }
               >
                 シール単体を保存
               </button>
@@ -293,14 +446,20 @@ export default function App() {
           </div>
         </div>
         <p className="print-footnote">
-          ※ 15mm幅にQRコードを配置するため、URLの長さによって読み取りやすさが異なります。少部数で印刷し、読み取りを確認してからご利用ください。
+          ※
+          15mm幅にQRコードを配置するため、URLの長さによって読み取りやすさが異なります。少部数で印刷し、読み取りを確認してからご利用ください。
         </p>
       </section>
 
       <footer className="site-footer">
-        <span>QR STICKER STUDIO</span>
-        <span>LOCAL GENERATION · NO DATA UPLOAD</span>
+        <div className="footer-meta">
+          <span>QR STICKER STUDIO</span>
+          <span>LOCAL GENERATION · NO DATA UPLOAD</span>
+        </div>
+        <p className="trademark-notice">
+          ※「QRコード」は株式会社デンソーウェーブの登録商標です。
+        </p>
       </footer>
     </main>
-  )
+  );
 }
