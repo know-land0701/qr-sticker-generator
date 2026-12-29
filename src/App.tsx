@@ -291,12 +291,19 @@ export default function App() {
                   onClick={() => setDpi(val)}
                 >
                   <strong>{val} DPI</strong>
-                  <span>{val === 300 ? '標準' : val === 600 ? 'コンビニ最適' : '高精細'}</span>
+                  <span>
+                    {val === 300
+                      ? '標準'
+                      : val === 600
+                        ? 'コンビニ最適'
+                        : '高精細'}
+                  </span>
                 </button>
               ))}
             </div>
             <p className="dpi-note">
-              ※ コンビニ印刷機（ローソン・ファミマ等）のシール紙出力は実効600 dpiが上限目安です。
+              ※ コンビニ印刷機（ローソン・ファミマ等）のシール紙出力は実効600
+              dpiが上限目安です。
             </p>
           </div>
 
@@ -423,7 +430,8 @@ export default function App() {
               かたちにしよう。
             </h3>
             <p>
-              {dpi}dpi・原寸サイズのPNGを出力します。印刷時は「実際のサイズ」または「100%」を選択してください。
+              {dpi}
+              dpi・原寸サイズのPNGを出力します。印刷時は「実際のサイズ」または「100%」を選択してください。
             </p>
             <div className="print-facts">
               <div>
@@ -433,8 +441,8 @@ export default function App() {
               <div>
                 <span>画像サイズ</span>
                 <strong>
-                  {mmToPixels(SHEET_WIDTH_MM, dpi)} × {mmToPixels(SHEET_HEIGHT_MM, dpi)}{' '}
-                  px
+                  {mmToPixels(SHEET_WIDTH_MM, dpi)} ×{' '}
+                  {mmToPixels(SHEET_HEIGHT_MM, dpi)} px
                 </strong>
               </div>
               <div>

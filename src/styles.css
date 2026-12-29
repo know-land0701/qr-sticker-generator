@@ -391,7 +391,7 @@ h2 {
   background: #fbfcfe;
   color: #435b80;
   cursor: pointer;
-  transition: all .15s;
+  transition: all 0.15s;
 }
 .dpi-tab strong {
   font: 600 11px var(--mono);
