@@ -1,6 +1,8 @@
 import QRCode from 'qrcode';
 import {
+  DEFAULT_DPI,
   DEFAULT_STICKER_LENGTH_MM,
+  type DpiOption,
   mmToPixels,
   STICKER_WIDTH_MM,
 } from '../utils/dimensions';
@@ -10,6 +12,7 @@ export type DesignMode = 'inspired' | 'template';
 export interface StickerSettings {
   lengthMm: number;
   mode?: DesignMode;
+  dpi?: DpiOption;
 }
 
 export interface StickerArtwork {
@@ -248,11 +251,13 @@ export async function composeSticker(
   settings: StickerSettings = {
     lengthMm: DEFAULT_STICKER_LENGTH_MM,
     mode: 'inspired',
+    dpi: DEFAULT_DPI,
   },
 ): Promise<StickerArtwork> {
   const mode = settings.mode ?? 'inspired';
-  const width = mmToPixels(STICKER_WIDTH_MM);
-  const height = mmToPixels(settings.lengthMm);
+  const dpi = settings.dpi ?? DEFAULT_DPI;
+  const width = mmToPixels(STICKER_WIDTH_MM, dpi);
+  const height = mmToPixels(settings.lengthMm, dpi);
   const halfHeight = Math.floor(height / 2);
 
   let top: { canvas: HTMLCanvasElement; qrModuleCount: number };

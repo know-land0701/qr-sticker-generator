@@ -7,7 +7,10 @@ import {
 import { createPrintLayout } from './services/printLayout';
 import { canvasToPngBlob, withPngResolution } from './services/pngResolution';
 import {
+  DEFAULT_DPI,
   DEFAULT_STICKER_LENGTH_MM,
+  type DpiOption,
+  DPI_OPTIONS,
   mmToPixels,
   SHEET_HEIGHT_MM,
   SHEET_WIDTH_MM,
@@ -35,6 +38,7 @@ export default function App() {
   const [sideMarginMm, setSideMarginMm] = useState(3);
   const [mode, setMode] = useState<DesignMode>('inspired');
   const [agreedDisclaimer, setAgreedDisclaimer] = useState(false);
+  const [dpi, setDpi] = useState<DpiOption>(DEFAULT_DPI);
   const [artwork, setArtwork] = useState<StickerArtwork | null>(null);
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -57,7 +61,7 @@ export default function App() {
     setGenerationError(null);
     setArtwork(null);
     const timeout = window.setTimeout(() => {
-      composeSticker(url.trim(), { lengthMm, mode })
+      composeSticker(url.trim(), { lengthMm, mode, dpi })
         .then((result) => {
           if (!cancelled) setArtwork(result);
         })
@@ -77,7 +81,7 @@ export default function App() {
       cancelled = true;
       window.clearTimeout(timeout);
     };
-  }, [url, lengthMm, mode, agreedDisclaimer, urlError]);
+  }, [url, lengthMm, mode, agreedDisclaimer, dpi, urlError]);
 
   const layout = useMemo(() => {
     if (!artwork) return null;
@@ -85,8 +89,9 @@ export default function App() {
       stickerLengthMm: lengthMm,
       sideMarginMm,
       gapMm: GAP_MM,
+      dpi,
     });
-  }, [artwork, lengthMm, sideMarginMm]);
+  }, [artwork, lengthMm, sideMarginMm, dpi]);
 
   const qrWarning = artwork
     ? artwork.qrModuleCount > 35
@@ -101,7 +106,7 @@ export default function App() {
     setIsExporting(true);
     try {
       const png = await canvasToPngBlob(canvas);
-      const dpiPng = await withPngResolution(png, 300);
+      const dpiPng = await withPngResolution(png, dpi);
       download(dpiPng, filename);
     } catch (error) {
       setGenerationError(
@@ -275,6 +280,26 @@ export default function App() {
             </span>
           </label>
 
+          <div className="dpi-control">
+            <label className="field-label">解像度（DPI）</label>
+            <div className="dpi-tabs">
+              {DPI_OPTIONS.map((val) => (
+                <button
+                  key={val}
+                  type="button"
+                  className={`dpi-tab ${dpi === val ? 'is-active' : ''}`}
+                  onClick={() => setDpi(val)}
+                >
+                  <strong>{val} DPI</strong>
+                  <span>{val === 300 ? '標準' : val === 600 ? 'コンビニ最適' : '高精細'}</span>
+                </button>
+              ))}
+            </div>
+            <p className="dpi-note">
+              ※ コンビニ印刷機（ローソン・ファミマ等）のシール紙出力は実効600 dpiが上限目安です。
+            </p>
+          </div>
+
           <div className="spec-strip">
             <div>
               <span>WIDTH</span>
@@ -286,7 +311,7 @@ export default function App() {
             </div>
             <div>
               <span>RESOLUTION</span>
-              <strong>300 dpi</strong>
+              <strong>{dpi} dpi</strong>
             </div>
           </div>
 
@@ -398,7 +423,7 @@ export default function App() {
               かたちにしよう。
             </h3>
             <p>
-              300dpi・原寸サイズのPNGを出力します。印刷時は「実際のサイズ」または「100%」を選択してください。
+              {dpi}dpi・原寸サイズのPNGを出力します。印刷時は「実際のサイズ」または「100%」を選択してください。
             </p>
             <div className="print-facts">
               <div>
@@ -408,7 +433,7 @@ export default function App() {
               <div>
                 <span>画像サイズ</span>
                 <strong>
-                  {mmToPixels(SHEET_WIDTH_MM)} × {mmToPixels(SHEET_HEIGHT_MM)}{' '}
+                  {mmToPixels(SHEET_WIDTH_MM, dpi)} × {mmToPixels(SHEET_HEIGHT_MM, dpi)}{' '}
                   px
                 </strong>
               </div>

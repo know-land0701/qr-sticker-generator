@@ -370,6 +370,55 @@ h2 {
   color: #71829b;
   font: 10px var(--mono);
 }
+
+.dpi-control {
+  margin-top: 18px;
+}
+.dpi-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+.dpi-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  border: 1px solid #d4deec;
+  border-radius: 6px;
+  background: #fbfcfe;
+  color: #435b80;
+  cursor: pointer;
+  transition: all .15s;
+}
+.dpi-tab strong {
+  font: 600 11px var(--mono);
+}
+.dpi-tab span {
+  font-size: 8px;
+  color: #7d8da2;
+  margin-top: 2px;
+}
+.dpi-tab:hover {
+  border-color: #7ba6cf;
+}
+.dpi-tab.is-active {
+  border-color: #15386f;
+  background: #15386f;
+  color: #fff;
+}
+.dpi-tab.is-active span {
+  color: #c9dbf2;
+}
+.dpi-note {
+  margin: 6px 0 0;
+  color: #7d8da2;
+  font-size: 8.5px;
+  line-height: 1.5;
+}
+
 .spec-strip {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
