@@ -37,6 +37,9 @@ export default function App() {
   const [lengthMm, setLengthMm] = useState(DEFAULT_STICKER_LENGTH_MM);
   const [sideMarginMm, setSideMarginMm] = useState(3);
   const [mode, setMode] = useState<DesignMode>('inspired');
+  const [headingText, setHeadingText] = useState('持ち主\nSNS\nアカウント');
+  const [iconUrl, setIconUrl] = useState<string | null>(null);
+  const [iconName, setIconName] = useState('');
   const [agreedDisclaimer, setAgreedDisclaimer] = useState(false);
   const [dpi, setDpi] = useState<DpiOption>(DEFAULT_DPI);
   const [artwork, setArtwork] = useState<StickerArtwork | null>(null);
@@ -61,7 +64,7 @@ export default function App() {
     setGenerationError(null);
     setArtwork(null);
     const timeout = window.setTimeout(() => {
-      composeSticker(url.trim(), { lengthMm, mode, dpi })
+      composeSticker(url.trim(), { lengthMm, mode, dpi, iconUrl, headingText })
         .then((result) => {
           if (!cancelled) setArtwork(result);
         })
@@ -81,7 +84,7 @@ export default function App() {
       cancelled = true;
       window.clearTimeout(timeout);
     };
-  }, [url, lengthMm, mode, agreedDisclaimer, dpi, urlError]);
+  }, [url, lengthMm, mode, agreedDisclaimer, dpi, iconUrl, headingText, urlError]);
 
   const layout = useMemo(() => {
     if (!artwork) return null;
@@ -211,6 +214,71 @@ export default function App() {
                   />
                   <span>上記に同意して生成する（自己責任）</span>
                 </label>
+              </div>
+            )}
+
+            {mode === 'inspired' && (
+              <div className="custom-design-fields">
+                <label className="field-label" htmlFor="heading-input">
+                  表示文言
+                </label>
+                <textarea
+                  id="heading-input"
+                  className="heading-input"
+                  value={headingText}
+                  onChange={(event) => setHeadingText(event.target.value)}
+                  rows={3}
+                  maxLength={30}
+                  placeholder={'持ち主\nSNS\nアカウント'}
+                />
+
+                <label className="field-label icon-upload-label" htmlFor="icon-input">
+                  アイコン画像
+                </label>
+                <div className="icon-upload-row">
+                  <div className="icon-upload-preview" aria-hidden="true">
+                    {iconUrl ? (
+                      <img src={iconUrl} alt="" />
+                    ) : (
+                      <span>＋</span>
+                    )}
+                  </div>
+                  <label className="icon-upload-button" htmlFor="icon-input">
+                    {iconName || '画像を選択'}
+                  </label>
+                  <input
+                    id="icon-input"
+                    className="visually-hidden"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      if (!file.type.startsWith('image/')) {
+                        setGenerationError('画像ファイルを選択してください。');
+                        return;
+                      }
+                      setIconName(file.name);
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        setIconUrl(typeof reader.result === 'string' ? reader.result : null);
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                  {iconUrl && (
+                    <button
+                      type="button"
+                      className="icon-clear-button"
+                      onClick={() => {
+                        setIconUrl(null);
+                        setIconName('');
+                      }}
+                    >
+                      削除
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>

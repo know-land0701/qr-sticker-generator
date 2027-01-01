@@ -13,6 +13,8 @@ export interface StickerSettings {
   lengthMm: number;
   mode?: DesignMode;
   dpi?: DpiOption;
+  iconUrl?: string | null;
+  headingText?: string;
 }
 
 export interface StickerArtwork {
@@ -57,6 +59,31 @@ async function createQrImage(
   image.src = dataUrl;
   await image.decode();
   return image;
+}
+
+async function loadIcon(url: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = url;
+  });
+}
+
+function fitText(
+  context: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  startSize: number,
+  minSize: number,
+): number {
+  let fontSize = startSize;
+  while (fontSize > minSize) {
+    context.font = `700 ${fontSize}px "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif`;
+    if (context.measureText(text).width <= maxWidth) break;
+    fontSize -= 2;
+  }
+  return fontSize;
 }
 
 async function renderFaceFromTemplate(
@@ -107,89 +134,141 @@ async function renderFaceInspired(
   url: string,
   width: number,
   height: number,
+  iconUrl: string | null,
+  headingText: string,
 ): Promise<{ canvas: HTMLCanvasElement; qrModuleCount: number }> {
   const canvas = createCanvas(width, height);
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Canvasを初期化できませんでした。');
 
-  // ベース背景: クリーンなホワイト
+  // ベース背景
   context.fillStyle = '#ffffff';
   context.fillRect(0, 0, width, height);
 
-  // トップバー（にじさんじ風トリコロールカラーアクセント: ネイビー、レッド、シアン）
-  const barHeight = Math.max(8, Math.round(height * 0.035));
-  context.fillStyle = '#142f68'; // ディープネイビー
-  context.fillRect(0, 0, width, barHeight);
-
-  const stripeHeight = Math.max(3, Math.round(height * 0.012));
-  context.fillStyle = '#e63946'; // ビビッドレッド
-  context.fillRect(0, barHeight, Math.round(width * 0.55), stripeHeight);
-  context.fillStyle = '#00a8e8'; // シアンアクセント
-  context.fillRect(
-    Math.round(width * 0.55),
-    barHeight,
-    width - Math.round(width * 0.55),
-    stripeHeight,
-  );
-
-  // 上部テキスト領域
-  const topTextY = Math.round(height * 0.14);
+  // 角から差し込むトリコロールの斜め帯
   context.save();
-  context.fillStyle = '#142f68';
-  context.font = `bold ${Math.round(width * 0.11)}px "Inter", "Helvetica Neue", Arial, sans-serif`;
-  context.textAlign = 'center';
-  context.fillText('SCAN ME', width / 2, topTextY);
-
-  // スタイリッシュなサブタイトルライン
-  context.fillStyle = '#6b7280';
-  context.font = `${Math.round(width * 0.055)}px "Inter", "Helvetica Neue", Arial, sans-serif`;
-  context.fillText(
-    'OFFICIAL LINK',
-    width / 2,
-    topTextY + Math.round(width * 0.09),
-  );
+  context.beginPath();
+  context.rect(0, 0, width, height);
+  context.clip();
+  context.lineCap = 'square';
+  const stripeGap = Math.round(width * 0.035);
+  const stripeWidth = Math.round(width * 0.045);
+  context.translate(-width * 0.12, 0);
+  context.rotate((-8 * Math.PI) / 180);
+  context.translate(width * 0.12, 0);
+  const leftStripes = ['#67b9ed', '#dbeafa', '#ffffff', '#f6d4ed', '#ee87b9'];
+  leftStripes.forEach((color, index) => {
+    context.fillStyle = color;
+    context.fillRect(
+      -width * 0.16 + index * (stripeWidth + stripeGap),
+      -height * 0.12,
+      stripeWidth,
+      height * 0.28,
+    );
+  });
   context.restore();
 
-  // 中央 QRコードエリア
-  const qrSize = Math.floor(width * 0.72);
+  // 右上の薄いアクセント帯
+  context.save();
+  context.translate(width, 0);
+  context.rotate((42 * Math.PI) / 180);
+  ['#ee92c3', '#b4a0de', '#6ab8ed'].forEach((color, index) => {
+    context.fillStyle = color;
+    context.fillRect(
+      -width * 0.03,
+      width * (0.03 + index * 0.09),
+      width * 0.10,
+      Math.round(width * 0.035),
+    );
+  });
+  context.restore();
+
+  // 上部アイコンと本文
+  const iconSize = Math.round(width * 0.34);
+  const iconY = Math.round(height * 0.075);
+  if (iconUrl) {
+    const icon = await loadIcon(iconUrl);
+    if (icon) {
+      const sourceSize = Math.min(icon.naturalWidth, icon.naturalHeight);
+      const sourceX = (icon.naturalWidth - sourceSize) / 2;
+      const sourceY = (icon.naturalHeight - sourceSize) / 2;
+      context.save();
+      context.beginPath();
+      context.arc(width / 2, iconY + iconSize / 2, iconSize / 2, 0, Math.PI * 2);
+      context.clip();
+      context.drawImage(
+        icon,
+        sourceX,
+        sourceY,
+        sourceSize,
+        sourceSize,
+        width / 2 - iconSize / 2,
+        iconY,
+        iconSize,
+        iconSize,
+      );
+      context.restore();
+    }
+  } else {
+    context.save();
+    context.fillStyle = '#15386f';
+    context.beginPath();
+    context.arc(width / 2, iconY + iconSize / 2, iconSize / 2, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = '#ffffff';
+    context.beginPath();
+    context.arc(width * 0.43, iconY + iconSize * 0.38, iconSize * 0.11, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  }
+
+  const headingLines = headingText
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  context.save();
+  context.fillStyle = '#26344d';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  const headingStartY = Math.round(height * 0.31);
+  const headingLineHeight = Math.round(width * 0.085);
+  headingLines.forEach((line, index) => {
+    const fontSize = fitText(
+      context,
+      line,
+      width * 0.82,
+      Math.round(width * 0.078),
+      Math.round(width * 0.052),
+    );
+    context.font = `700 ${fontSize}px "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif`;
+    context.fillText(line, width / 2, headingStartY + index * headingLineHeight);
+  });
+  context.restore();
+
+  // 中央QRコードエリア
+  const qrSize = Math.floor(width * 0.68);
   const qrX = Math.round((width - qrSize) / 2);
-  const qrCenterY = Math.round(height * 0.52);
+  const qrCenterY = Math.round(height * (headingLines.length > 1 ? 0.61 : 0.57));
   const qrY = qrCenterY - Math.round(qrSize / 2);
 
-  // QRコード枠装飾（コーナーブラケット幾何学デザイン）
+  // 太めネイビーの角丸QRフレーム
   const pad = Math.round(width * 0.03);
-  const cornerLen = Math.round(width * 0.08);
   const frameX = qrX - pad;
   const frameY = qrY - pad;
   const frameW = qrSize + pad * 2;
   const frameH = qrSize + pad * 2;
-
   context.save();
   context.strokeStyle = '#142f68';
-  context.lineWidth = 2;
-  // 左上
+  context.lineWidth = Math.max(3, Math.round(width * 0.012));
   context.beginPath();
-  context.moveTo(frameX, frameY + cornerLen);
-  context.lineTo(frameX, frameY);
-  context.lineTo(frameX + cornerLen, frameY);
-  context.stroke();
-  // 右上
-  context.beginPath();
-  context.moveTo(frameX + frameW - cornerLen, frameY);
-  context.lineTo(frameX + frameW, frameY);
-  context.lineTo(frameX + frameW, frameY + cornerLen);
-  context.stroke();
-  // 左下
-  context.beginPath();
-  context.moveTo(frameX, frameY + frameH - cornerLen);
-  context.lineTo(frameX, frameY + frameH);
-  context.lineTo(frameX + cornerLen, frameY + frameH);
-  context.stroke();
-  // 右下
-  context.beginPath();
-  context.moveTo(frameX + frameW - cornerLen, frameY + frameH);
-  context.lineTo(frameX + frameW, frameY + frameH);
-  context.lineTo(frameX + frameW, frameY + frameH - cornerLen);
+  context.roundRect(
+    frameX,
+    frameY,
+    frameW,
+    frameH,
+    Math.round(width * 0.035),
+  );
   context.stroke();
   context.restore();
 
@@ -197,51 +276,32 @@ async function renderFaceInspired(
   const qrModel = QRCode.create(url, { errorCorrectionLevel: 'M' });
   context.drawImage(qr, qrX, qrY, qrSize, qrSize);
 
-  // 下部デコレーション（幾何学ダイアモンド & カラーライン）
-  const bottomDecorationY = Math.round(height * 0.82);
+  // 下部案内バナー
+  const bannerY = Math.round(height * 0.86);
+  const bannerH = Math.round(height * 0.11);
+  const bannerX = Math.round(width * 0.07);
+  const bannerW = width - bannerX * 2;
   context.save();
-  // 中央の小さなダイアモンドマーク
-  const diamondSize = Math.round(width * 0.04);
-  context.fillStyle = '#e63946';
-  context.beginPath();
-  context.moveTo(width / 2, bottomDecorationY - diamondSize);
-  context.lineTo(width / 2 + diamondSize, bottomDecorationY);
-  context.lineTo(width / 2, bottomDecorationY + diamondSize);
-  context.lineTo(width / 2 - diamondSize, bottomDecorationY);
-  context.closePath();
-  context.fill();
-
-  // 左右の細いライン
-  context.strokeStyle = '#d1d5db';
-  context.lineWidth = 1;
-  context.beginPath();
-  context.moveTo(Math.round(width * 0.15), bottomDecorationY);
-  context.lineTo(width / 2 - diamondSize * 2, bottomDecorationY);
-  context.moveTo(width / 2 + diamondSize * 2, bottomDecorationY);
-  context.lineTo(width - Math.round(width * 0.15), bottomDecorationY);
-  context.stroke();
-
-  // フッターテキスト（拾得時の連絡案内）
   context.fillStyle = '#142f68';
-  context.font = `bold ${Math.round(width * 0.048)}px "Inter", "Helvetica Neue", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif`;
+  context.beginPath();
+  context.roundRect(bannerX, bannerY, bannerW, bannerH, Math.round(width * 0.055));
+  context.fill();
+  context.fillStyle = '#ffffff';
+  context.font = `700 ${Math.round(width * 0.058)}px "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif`;
   context.textAlign = 'center';
+  context.textBaseline = 'middle';
   context.fillText(
-    'IF FOUND, PLEASE SCAN',
+    '拾得された方は',
     width / 2,
-    bottomDecorationY + Math.round(height * 0.058),
+    bannerY + bannerH * 0.38,
   );
-  context.font = `500 ${Math.round(width * 0.042)}px "Inter", "Helvetica Neue", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif`;
-  context.fillStyle = '#4b5563';
+  context.fillStyle = '#ffd500';
   context.fillText(
-    '拾得時はQRへご連絡ください',
+    'ご連絡ください',
     width / 2,
-    bottomDecorationY + Math.round(height * 0.105),
+    bannerY + bannerH * 0.72,
   );
   context.restore();
-
-  // 下部ボーダー（薄いスレート）
-  context.fillStyle = '#142f68';
-  context.fillRect(0, height - 3, width, 3);
 
   return { canvas, qrModuleCount: qrModel.modules.size + 8 };
 }
@@ -256,6 +316,8 @@ export async function composeSticker(
 ): Promise<StickerArtwork> {
   const mode = settings.mode ?? 'inspired';
   const dpi = settings.dpi ?? DEFAULT_DPI;
+  const iconUrl = settings.iconUrl ?? null;
+  const headingText = settings.headingText?.trim() || '持ち主\nSNS\nアカウント';
   const width = mmToPixels(STICKER_WIDTH_MM, dpi);
   const height = mmToPixels(settings.lengthMm, dpi);
   const halfHeight = Math.floor(height / 2);
@@ -271,8 +333,8 @@ export async function composeSticker(
     ]);
   } else {
     [top, bottom] = await Promise.all([
-      renderFaceInspired(url, width, halfHeight),
-      renderFaceInspired(url, width, halfHeight),
+      renderFaceInspired(url, width, halfHeight, iconUrl, headingText),
+      renderFaceInspired(url, width, halfHeight, iconUrl, headingText),
     ]);
   }
   const canvas = createCanvas(width, height);
