@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { PrintSection } from './components/PrintSection';
+import { StickerPreview } from './components/StickerPreview';
 import {
   composeSticker,
   type DesignMode,
@@ -11,9 +13,6 @@ import {
   DEFAULT_STICKER_LENGTH_MM,
   type DpiOption,
   DPI_OPTIONS,
-  mmToPixels,
-  SHEET_HEIGHT_MM,
-  SHEET_WIDTH_MM,
   STICKER_WIDTH_MM,
 } from './utils/dimensions';
 import { validateHttpUrl } from './utils/validation';
@@ -213,7 +212,7 @@ export default function App() {
                 className={`mode-tab ${mode === 'inspired' ? 'is-active' : ''}`}
                 onClick={() => setMode('inspired')}
               >
-                にじさんじ風（汎用）
+                おとしもの連絡先
               </button>
               <button
                 type="button"
@@ -495,155 +494,21 @@ export default function App() {
           )}
         </section>
 
-        <section
-          className="panel preview-panel"
-          aria-labelledby="preview-heading"
-        >
-          <div className="section-heading">
-            <span className="step-number">02</span>
-            <div>
-              <p className="eyebrow">LIVE PREVIEW</p>
-              <h2 id="preview-heading">仕上がりを確認</h2>
-            </div>
-          </div>
-
-          <div className="preview-stage">
-            {urlError ? (
-              <div className="preview-placeholder" role="status">
-                URLを修正してください。
-              </div>
-            ) : mode === 'template' && !agreedDisclaimer ? (
-              <div className="preview-placeholder" role="status">
-                同意チェックを入れるとプレビューが表示されます。
-              </div>
-            ) : artwork ? (
-              <img
-                className="sticker-preview"
-                src={artwork.canvas.toDataURL('image/png')}
-                alt="展開したシール。中央に折り線があり上下に同じQRコードがあります。"
-              />
-            ) : (
-              <div className="preview-placeholder" role="status">
-                QRコードを準備しています…
-              </div>
-            )}
-            <div className="fold-marker">
-              <span /> MOUNTAIN FOLD <span />
-            </div>
-          </div>
-
-          <div className="face-previews">
-            <div className="face-preview">
-              <span className="face-label">FOLDED · FRONT</span>
-              {artwork && (
-                <img
-                  src={artwork.topHalf.toDataURL('image/png')}
-                  alt="折りたたみ後の表面"
-                />
-              )}
-            </div>
-            <div className="face-preview">
-              <span className="face-label">FOLDED · BACK</span>
-              {artwork && (
-                <img
-                  className="reverse-face"
-                  src={artwork.bottomHalf.toDataURL('image/png')}
-                  alt="折りたたみ後の裏面"
-                />
-              )}
-            </div>
-          </div>
-          <p className="preview-caption">
-            展開図の下半分は180°回転して配置されます。
-          </p>
-        </section>
+        <StickerPreview
+          urlError={urlError}
+          mode={mode}
+          agreedDisclaimer={agreedDisclaimer}
+          artwork={artwork}
+        />
       </div>
 
-      <section className="print-section" aria-labelledby="print-heading">
-        <div className="section-heading">
-          <span className="step-number">03</span>
-          <div>
-            <p className="eyebrow">PRINT LAYOUT</p>
-            <h2 id="print-heading">L判シートを作成</h2>
-          </div>
-        </div>
-
-        <div className="print-content">
-          <div className="sheet-preview-wrap">
-            <div className="sheet-label">L SIZE · 89 × 127 mm</div>
-            {layout ? (
-              <img
-                className="sheet-preview"
-                src={layout.canvas.toDataURL('image/png')}
-                alt={`L判シートにシールを${layout.stickerCount}枚配置したプレビュー`}
-              />
-            ) : (
-              <div className="sheet-placeholder" role="status">
-                シートを準備しています…
-              </div>
-            )}
-          </div>
-          <div className="print-details">
-            <p className="eyebrow">READY TO DOWNLOAD</p>
-            <h3>
-              シールを
-              <br />
-              かたちにしよう。
-            </h3>
-            <p>
-              {dpi}
-              dpi・原寸サイズのPNGを出力します。印刷時は「実際のサイズ」または「100%」を選択してください。
-            </p>
-            <div className="print-facts">
-              <div>
-                <span>配置枚数</span>
-                <strong>{layout?.stickerCount ?? '—'} 枚</strong>
-              </div>
-              <div>
-                <span>画像サイズ</span>
-                <strong>
-                  {mmToPixels(SHEET_WIDTH_MM, dpi)} ×{' '}
-                  {mmToPixels(SHEET_HEIGHT_MM, dpi)} px
-                </strong>
-              </div>
-              <div>
-                <span>カット線 / 折り線</span>
-                <strong>表示あり</strong>
-              </div>
-            </div>
-            {layout && layout.stickerCount < 5 && (
-              <p className="layout-warning" role="status">
-                指定した余白に合わせて{layout.stickerCount}枚に調整しました。
-              </p>
-            )}
-            <div className="download-actions">
-              <button
-                className="button-primary"
-                disabled={!canExport || !layout}
-                onClick={() =>
-                  layout &&
-                  void exportCanvas(layout.canvas, 'qr-sticker-l-size.png')
-                }
-              >
-                <span>↓</span> L判シートをPNG保存
-              </button>
-              <button
-                className="button-secondary"
-                disabled={!canExport || !artwork}
-                onClick={() =>
-                  artwork && void exportCanvas(artwork.canvas, 'qr-sticker.png')
-                }
-              >
-                シール単体を保存
-              </button>
-            </div>
-          </div>
-        </div>
-        <p className="print-footnote">
-          ※
-          15mm幅にQRコードを配置するため、URLの長さによって読み取りやすさが異なります。少部数で印刷し、読み取りを確認してからご利用ください。
-        </p>
-      </section>
+      <PrintSection
+        dpi={dpi}
+        layout={layout}
+        artwork={artwork}
+        canExport={canExport}
+        exportCanvas={exportCanvas}
+      />
 
       <footer className="site-footer">
         <div className="footer-meta">
