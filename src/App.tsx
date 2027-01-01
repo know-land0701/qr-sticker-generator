@@ -41,6 +41,9 @@ export default function App() {
   const [iconUrl, setIconUrl] = useState<string | null>(null);
   const [iconName, setIconName] = useState('');
   const [iconSizePercent, setIconSizePercent] = useState(34);
+  const [iconShape, setIconShape] = useState<'square' | 'circle'>('square');
+  const [headingFontSizePercent, setHeadingFontSizePercent] = useState(100);
+  const [headingColor, setHeadingColor] = useState('#26344d');
   const [agreedDisclaimer, setAgreedDisclaimer] = useState(false);
   const [dpi, setDpi] = useState<DpiOption>(DEFAULT_DPI);
   const [artwork, setArtwork] = useState<StickerArtwork | null>(null);
@@ -71,7 +74,10 @@ export default function App() {
         dpi,
         iconUrl,
         iconSizePercent,
+        iconShape,
         headingText,
+        headingFontSizePercent,
+        headingColor,
       })
         .then((result) => {
           if (!cancelled) setArtwork(result);
@@ -100,7 +106,10 @@ export default function App() {
     dpi,
     iconUrl,
     iconSizePercent,
+    iconShape,
     headingText,
+    headingFontSizePercent,
+    headingColor,
     urlError,
   ]);
 
@@ -249,6 +258,31 @@ export default function App() {
                   maxLength={30}
                   placeholder={'持ち主\nSNS\nアカウント'}
                 />
+                <div className="heading-options">
+                  <label className="heading-font-control" htmlFor="heading-font-size">
+                    <span>フォントサイズ <strong>{headingFontSizePercent}%</strong></span>
+                    <input
+                      id="heading-font-size"
+                      type="range"
+                      min="60"
+                      max="140"
+                      step="5"
+                      value={headingFontSizePercent}
+                      onChange={(event) =>
+                        setHeadingFontSizePercent(Number(event.target.value))
+                      }
+                    />
+                  </label>
+                  <label className="heading-color-control" htmlFor="heading-color">
+                    <span>文字色</span>
+                    <input
+                      id="heading-color"
+                      type="color"
+                      value={headingColor}
+                      onChange={(event) => setHeadingColor(event.target.value)}
+                    />
+                  </label>
+                </div>
 
                 <label className="field-label icon-upload-label" htmlFor="icon-input">
                   アイコン画像
@@ -256,7 +290,11 @@ export default function App() {
                 <div className="icon-upload-row">
                   <div className="icon-upload-preview" aria-hidden="true">
                     {iconUrl ? (
-                      <img src={iconUrl} alt="" />
+                      <img
+                        className={`shape-${iconShape}`}
+                        src={iconUrl}
+                        alt=""
+                      />
                     ) : (
                       <span>＋</span>
                     )}
@@ -298,20 +336,41 @@ export default function App() {
                   )}
                 </div>
                 {iconUrl && (
-                  <label className="icon-size-control" htmlFor="icon-size-input">
-                    <span>アイコンサイズ <strong>{iconSizePercent}%</strong></span>
-                    <input
-                      id="icon-size-input"
-                      type="range"
-                      min="20"
-                      max="60"
-                      step="1"
-                      value={iconSizePercent}
-                      onChange={(event) =>
-                        setIconSizePercent(Number(event.target.value))
-                      }
-                    />
-                  </label>
+                  <div className="icon-options">
+                    <div className="icon-shape-control">
+                      <span>切り抜き</span>
+                      <div className="icon-shape-tabs" aria-label="アイコンの切り抜き形">
+                        <button
+                          type="button"
+                          className={iconShape === 'square' ? 'is-active' : ''}
+                          onClick={() => setIconShape('square')}
+                        >
+                          四角
+                        </button>
+                        <button
+                          type="button"
+                          className={iconShape === 'circle' ? 'is-active' : ''}
+                          onClick={() => setIconShape('circle')}
+                        >
+                          丸
+                        </button>
+                      </div>
+                    </div>
+                    <label className="icon-size-control" htmlFor="icon-size-input">
+                      <span>アイコンサイズ <strong>{iconSizePercent}%</strong></span>
+                      <input
+                        id="icon-size-input"
+                        type="range"
+                        min="20"
+                        max="60"
+                        step="1"
+                        value={iconSizePercent}
+                        onChange={(event) =>
+                          setIconSizePercent(Number(event.target.value))
+                        }
+                      />
+                    </label>
+                  </div>
                 )}
               </div>
             )}

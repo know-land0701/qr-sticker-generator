@@ -15,7 +15,10 @@ export interface StickerSettings {
   dpi?: DpiOption;
   iconUrl?: string | null;
   iconSizePercent?: number;
+  iconShape?: 'square' | 'circle';
   headingText?: string;
+  headingFontSizePercent?: number;
+  headingColor?: string;
 }
 
 export interface StickerArtwork {
@@ -137,7 +140,10 @@ async function renderFaceInspired(
   height: number,
   iconUrl: string | null,
   iconSizePercent: number,
+  iconShape: 'square' | 'circle',
   headingText: string,
+  headingFontSizePercent: number,
+  headingColor: string,
 ): Promise<{ canvas: HTMLCanvasElement; qrModuleCount: number }> {
   const canvas = createCanvas(width, height);
   const context = canvas.getContext('2d');
@@ -192,24 +198,46 @@ async function renderFaceInspired(
     const icon = await loadIcon(iconUrl);
     if (icon) {
       const sourceRatio = icon.naturalWidth / icon.naturalHeight;
-      let drawWidth = iconSize;
-      let drawHeight = iconSize;
-      if (sourceRatio >= 1) {
-        drawHeight = iconSize / sourceRatio;
+      const sourceIsWide = sourceRatio >= 1;
+      let sourceWidth = icon.naturalWidth;
+      let sourceHeight = icon.naturalHeight;
+      let sourceX = 0;
+      let sourceY = 0;
+      if (sourceIsWide) {
+        sourceWidth = icon.naturalHeight;
+        sourceX = (icon.naturalWidth - sourceWidth) / 2;
       } else {
-        drawWidth = iconSize * sourceRatio;
+        sourceHeight = icon.naturalWidth;
+        sourceY = (icon.naturalHeight - sourceHeight) / 2;
       }
+
+      const iconX = width / 2 - iconSize / 2;
+      context.save();
+      context.beginPath();
+      if (iconShape === 'circle') {
+        context.arc(
+          width / 2,
+          iconY + iconSize / 2,
+          iconSize / 2,
+          0,
+          Math.PI * 2,
+        );
+      } else {
+        context.rect(iconX, iconY, iconSize, iconSize);
+      }
+      context.clip();
       context.drawImage(
         icon,
-        0,
-        0,
-        icon.naturalWidth,
-        icon.naturalHeight,
-        width / 2 - drawWidth / 2,
-        iconY + (iconSize - drawHeight) / 2,
-        drawWidth,
-        drawHeight,
+        sourceX,
+        sourceY,
+        sourceWidth,
+        sourceHeight,
+        iconX,
+        iconY,
+        iconSize,
+        iconSize,
       );
+      context.restore();
     }
   }
 
@@ -219,18 +247,19 @@ async function renderFaceInspired(
     .filter(Boolean)
     .slice(0, 3);
   context.save();
-  context.fillStyle = '#26344d';
+  context.fillStyle = headingColor;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   const headingStartY = Math.round(height * 0.31);
   const headingLineHeight = Math.round(width * 0.085);
   headingLines.forEach((line, index) => {
+    const fontScale = headingFontSizePercent / 100;
     const fontSize = fitText(
       context,
       line,
       width * 0.82,
-      Math.round(width * 0.078),
-      Math.round(width * 0.052),
+      Math.round(width * 0.078 * fontScale),
+      Math.round(width * 0.052 * fontScale),
     );
     context.font = `700 ${fontSize}px "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif`;
     context.fillText(line, width / 2, headingStartY + index * headingLineHeight);
@@ -309,7 +338,10 @@ export async function composeSticker(
   const dpi = settings.dpi ?? DEFAULT_DPI;
   const iconUrl = settings.iconUrl ?? null;
   const iconSizePercent = settings.iconSizePercent ?? 34;
+  const iconShape = settings.iconShape ?? 'square';
   const headingText = settings.headingText?.trim() || '持ち主\nSNS\nアカウント';
+  const headingFontSizePercent = settings.headingFontSizePercent ?? 100;
+  const headingColor = settings.headingColor ?? '#26344d';
   const width = mmToPixels(STICKER_WIDTH_MM, dpi);
   const height = mmToPixels(settings.lengthMm, dpi);
   const halfHeight = Math.floor(height / 2);
@@ -331,7 +363,10 @@ export async function composeSticker(
         halfHeight,
         iconUrl,
         iconSizePercent,
+        iconShape,
         headingText,
+        headingFontSizePercent,
+        headingColor,
       ),
       renderFaceInspired(
         url,
@@ -339,7 +374,10 @@ export async function composeSticker(
         halfHeight,
         iconUrl,
         iconSizePercent,
+        iconShape,
         headingText,
+        headingFontSizePercent,
+        headingColor,
       ),
     ]);
   }
