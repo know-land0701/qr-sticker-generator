@@ -312,6 +312,10 @@ h2 {
   background: transparent;
   font: 12px var(--mono);
 }
+.url-field input::placeholder {
+  color: #a3aec0;
+  opacity: 1;
+}
 .field-help,
 .field-error {
   min-height: 15px;

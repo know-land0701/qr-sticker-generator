@@ -17,7 +17,6 @@ import {
 } from './utils/dimensions';
 import { validateHttpUrl } from './utils/validation';
 
-const DEFAULT_URL = 'https://example.com';
 const GAP_MM = 2;
 
 function download(blob: Blob, filename: string): void {
@@ -32,7 +31,8 @@ function download(blob: Blob, filename: string): void {
 }
 
 export default function App() {
-  const [url, setUrl] = useState(DEFAULT_URL);
+  const [url, setUrl] = useState('');
+  const [urlTouched, setUrlTouched] = useState(false);
   const [lengthMm, setLengthMm] = useState(DEFAULT_STICKER_LENGTH_MM);
   const [sideMarginMm, setSideMarginMm] = useState(3);
   const [mode, setMode] = useState<DesignMode>('inspired');
@@ -49,6 +49,7 @@ export default function App() {
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const urlError = validateHttpUrl(url);
+  const visibleUrlError = urlTouched ? urlError : null;
 
   useEffect(() => {
     if (urlError) {
@@ -378,21 +379,24 @@ export default function App() {
           <label className="field-label" htmlFor="url-input">
             QRコードにするURL
           </label>
-          <div className={`url-field ${urlError ? 'has-error' : ''}`}>
+          <div className={`url-field ${visibleUrlError ? 'has-error' : ''}`}>
             <span aria-hidden="true">↗</span>
             <input
               id="url-input"
               type="url"
               value={url}
-              onChange={(event) => setUrl(event.target.value)}
+              onChange={(event) => {
+                setUrl(event.target.value);
+                setUrlTouched(true);
+              }}
               placeholder="https://example.com"
-              aria-describedby={urlError ? 'url-error' : 'url-help'}
-              aria-invalid={Boolean(urlError)}
+              aria-describedby={visibleUrlError ? 'url-error' : 'url-help'}
+              aria-invalid={Boolean(visibleUrlError)}
             />
           </div>
-          {urlError ? (
+          {visibleUrlError ? (
             <p className="field-error" id="url-error" role="alert">
-              {urlError}
+              {visibleUrlError}
             </p>
           ) : (
             <p className="field-help" id="url-help">
@@ -495,7 +499,7 @@ export default function App() {
         </section>
 
         <StickerPreview
-          urlError={urlError}
+          urlError={visibleUrlError}
           mode={mode}
           agreedDisclaimer={agreedDisclaimer}
           artwork={artwork}
