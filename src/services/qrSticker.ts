@@ -14,6 +14,7 @@ export interface StickerSettings {
   mode?: DesignMode;
   dpi?: DpiOption;
   iconUrl?: string | null;
+  iconSizePercent?: number;
   headingText?: string;
 }
 
@@ -135,6 +136,7 @@ async function renderFaceInspired(
   width: number,
   height: number,
   iconUrl: string | null,
+  iconSizePercent: number,
   headingText: string,
 ): Promise<{ canvas: HTMLCanvasElement; qrModuleCount: number }> {
   const canvas = createCanvas(width, height);
@@ -184,42 +186,31 @@ async function renderFaceInspired(
   context.restore();
 
   // 上部アイコンと本文
-  const iconSize = Math.round(width * 0.34);
+  const iconSize = Math.round(width * (iconSizePercent / 100));
   const iconY = Math.round(height * 0.075);
   if (iconUrl) {
     const icon = await loadIcon(iconUrl);
     if (icon) {
-      const sourceSize = Math.min(icon.naturalWidth, icon.naturalHeight);
-      const sourceX = (icon.naturalWidth - sourceSize) / 2;
-      const sourceY = (icon.naturalHeight - sourceSize) / 2;
-      context.save();
-      context.beginPath();
-      context.arc(width / 2, iconY + iconSize / 2, iconSize / 2, 0, Math.PI * 2);
-      context.clip();
+      const sourceRatio = icon.naturalWidth / icon.naturalHeight;
+      let drawWidth = iconSize;
+      let drawHeight = iconSize;
+      if (sourceRatio >= 1) {
+        drawHeight = iconSize / sourceRatio;
+      } else {
+        drawWidth = iconSize * sourceRatio;
+      }
       context.drawImage(
         icon,
-        sourceX,
-        sourceY,
-        sourceSize,
-        sourceSize,
-        width / 2 - iconSize / 2,
-        iconY,
-        iconSize,
-        iconSize,
+        0,
+        0,
+        icon.naturalWidth,
+        icon.naturalHeight,
+        width / 2 - drawWidth / 2,
+        iconY + (iconSize - drawHeight) / 2,
+        drawWidth,
+        drawHeight,
       );
-      context.restore();
     }
-  } else {
-    context.save();
-    context.fillStyle = '#15386f';
-    context.beginPath();
-    context.arc(width / 2, iconY + iconSize / 2, iconSize / 2, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = '#ffffff';
-    context.beginPath();
-    context.arc(width * 0.43, iconY + iconSize * 0.38, iconSize * 0.11, 0, Math.PI * 2);
-    context.fill();
-    context.restore();
   }
 
   const headingLines = headingText
@@ -317,6 +308,7 @@ export async function composeSticker(
   const mode = settings.mode ?? 'inspired';
   const dpi = settings.dpi ?? DEFAULT_DPI;
   const iconUrl = settings.iconUrl ?? null;
+  const iconSizePercent = settings.iconSizePercent ?? 34;
   const headingText = settings.headingText?.trim() || '持ち主\nSNS\nアカウント';
   const width = mmToPixels(STICKER_WIDTH_MM, dpi);
   const height = mmToPixels(settings.lengthMm, dpi);
@@ -333,8 +325,22 @@ export async function composeSticker(
     ]);
   } else {
     [top, bottom] = await Promise.all([
-      renderFaceInspired(url, width, halfHeight, iconUrl, headingText),
-      renderFaceInspired(url, width, halfHeight, iconUrl, headingText),
+      renderFaceInspired(
+        url,
+        width,
+        halfHeight,
+        iconUrl,
+        iconSizePercent,
+        headingText,
+      ),
+      renderFaceInspired(
+        url,
+        width,
+        halfHeight,
+        iconUrl,
+        iconSizePercent,
+        headingText,
+      ),
     ]);
   }
   const canvas = createCanvas(width, height);

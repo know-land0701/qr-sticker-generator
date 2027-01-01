@@ -40,6 +40,7 @@ export default function App() {
   const [headingText, setHeadingText] = useState('持ち主\nSNS\nアカウント');
   const [iconUrl, setIconUrl] = useState<string | null>(null);
   const [iconName, setIconName] = useState('');
+  const [iconSizePercent, setIconSizePercent] = useState(34);
   const [agreedDisclaimer, setAgreedDisclaimer] = useState(false);
   const [dpi, setDpi] = useState<DpiOption>(DEFAULT_DPI);
   const [artwork, setArtwork] = useState<StickerArtwork | null>(null);
@@ -64,7 +65,14 @@ export default function App() {
     setGenerationError(null);
     setArtwork(null);
     const timeout = window.setTimeout(() => {
-      composeSticker(url.trim(), { lengthMm, mode, dpi, iconUrl, headingText })
+      composeSticker(url.trim(), {
+        lengthMm,
+        mode,
+        dpi,
+        iconUrl,
+        iconSizePercent,
+        headingText,
+      })
         .then((result) => {
           if (!cancelled) setArtwork(result);
         })
@@ -84,7 +92,17 @@ export default function App() {
       cancelled = true;
       window.clearTimeout(timeout);
     };
-  }, [url, lengthMm, mode, agreedDisclaimer, dpi, iconUrl, headingText, urlError]);
+  }, [
+    url,
+    lengthMm,
+    mode,
+    agreedDisclaimer,
+    dpi,
+    iconUrl,
+    iconSizePercent,
+    headingText,
+    urlError,
+  ]);
 
   const layout = useMemo(() => {
     if (!artwork) return null;
@@ -279,6 +297,22 @@ export default function App() {
                     </button>
                   )}
                 </div>
+                {iconUrl && (
+                  <label className="icon-size-control" htmlFor="icon-size-input">
+                    <span>アイコンサイズ <strong>{iconSizePercent}%</strong></span>
+                    <input
+                      id="icon-size-input"
+                      type="range"
+                      min="20"
+                      max="60"
+                      step="1"
+                      value={iconSizePercent}
+                      onChange={(event) =>
+                        setIconSizePercent(Number(event.target.value))
+                      }
+                    />
+                  </label>
+                )}
               </div>
             )}
           </div>
